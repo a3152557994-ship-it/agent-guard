@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://a3152557994-ship-it.github.io/agent-guard/sitemap.xml

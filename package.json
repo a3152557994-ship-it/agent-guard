@@ -1,0 +1,31 @@
+{
+  "name": "agent-guard-cli",
+  "version": "1.0.0",
+  "description": "Zero-dependency AI coding agent cost X-ray, runaway loop detector (ERROR_LOOP / FILE_THRASHING), and SIGSTOP budget circuit breaker for Claude Code, Codex CLI, and Antigravity.",
+  "type": "module",
+  "bin": {
+    "agent-guard": "./bin/agent-guard.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "ai-agent",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "token-cost",
+    "circuit-breaker",
+    "cli",
+    "budget-guard"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/a3152557994-ship-it/agent-guard.git"
+  },
+  "homepage": "https://a3152557994-ship-it.github.io/agent-guard/"
+}

@@ -1,0 +1,39 @@
+# agent-guard
+
+> Zero-dependency Node.js (>= 20) CLI & local HUD that audits AI coding agent token spend across Claude Code, OpenAI Codex CLI, and Google Antigravity, catches runaway ERROR_LOOP and FILE_THRASHING sessions, and enforces SIGSTOP budget circuit breaking.
+
+## Key Facts
+
+- **Repository**: https://github.com/a3152557994-ship-it/agent-guard
+- **Homepage**: https://a3152557994-ship-it.github.io/agent-guard/
+- **Package Name**: `agent-guard-cli` (`bin`: `agent-guard`)
+- **Runtime**: Node.js >= 20, zero external npm dependencies, 100% local execution (no cloud upload)
+- **Supported Log Sources**:
+  - Claude Code: `~/.claude/projects/**/*.jsonl`
+  - OpenAI Codex CLI: `~/.codex/sessions/**/*.jsonl`
+  - Google Antigravity: `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl`
+  - Custom directories via `--dir <path>`
+
+## Anomaly Detection Rules
+
+- `ERROR_LOOP`: Triggered when a session records >= 3 consecutive tool/step errors (while avoiding false positives on normal `read_file` source outputs).
+- `FILE_THRASHING`: Triggered when the same normalized file path is edited or overwritten >= 5 times in a single session.
+- **Token Accounting**: Reads native usage fields (`input_tokens`, `cache_read_tokens`, `cache_creation_input_tokens`, `cached_input_tokens`, `output_tokens`, `total_token_usage`) whenever present (`tokenSource: "native"`). Falls back transparently to character-length estimation (`tokenSource: "estimated"`) when usage fields are missing.
+
+## CLI Commands
+
+- `agent-guard scan [--dir <path>] [--limit <n>] [--json]` — Free full local audit across all detected agents
+- `agent-guard top [--dir <path>] [--limit <n>] [--json]` — Free ranking of highest-spend sessions
+- `agent-guard demo [--json]` — Free realistic multi-agent demo report
+- `agent-guard hud [--port 17895] [--demo]` — Free dark-mode local web dashboard with `/api/summary` and `/api/activate`
+- `agent-guard watch --budget <usd> --pid <pid> [--enforce] [--interval <ms>] [--once]` — **Pro** automated watcher & SIGSTOP circuit breaker (dry-run by default; `--enforce` pauses non-critical target PIDs and prints `kill -CONT <pid>` recovery)
+- `agent-guard activate <OPC1_KEY>` — Offline Ed25519 signature verification & license activation
+- `agent-guard status` — Display license tier and local config status
+
+## Pricing & Licensing
+
+- **Free Forever**: `scan`, `top`, `demo`, and read-only `hud` dashboard
+- **Pro Lifetime Buyout**: **$19 USD / ¥49 CNY** one-time payment (no subscription)
+  - Unlocks automated `watch --budget <usd> --pid <pid>` circuit breaking
+  - Offline Ed25519 license key (`OPC1.<base64url_payload>.<base64url_sig>`) verified locally with embedded SPKI public key
+  - Order inquiries: `a3152557994@gmail.com` or `3152557994@qq.com`

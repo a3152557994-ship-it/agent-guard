@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+*.log
+.env
+.env.*
+coverage/
+scratch/
+*.tmp
+*.bak
+license.json
+events.jsonl

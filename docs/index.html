@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>agent-guard — AI Coding Agent Cost X-Ray &amp; Runaway Loop Circuit Breaker</title>
+  <meta name="description" content="Zero-dependency local CLI &amp; HUD for Claude Code, Codex CLI, and Antigravity. Audit AI token bills, catch ERROR_LOOP &amp; FILE_THRASHING, and auto-pause runaway agents with SIGSTOP." />
+  <meta name="keywords" content="agent-guard, Claude Code cost tracker, Codex CLI budget guard, AI agent infinite loop kill switch, ERROR_LOOP, FILE_THRASHING, SIGSTOP circuit breaker, AI 编程 Agent 算力账单, 死循环熔断器" />
+  <meta name="author" content="agent-guard" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://a3152557994-ship-it.github.io/agent-guard/" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="agent-guard — Stop Your AI Coding Agent From Burning $40 Overnight" />
+  <meta property="og:description" content="100% local Node.js CLI &amp; Web HUD. Scans Claude Code, Codex CLI &amp; Antigravity logs for hidden waste, detects ERROR_LOOP &amp; FILE_THRASHING, and enforces SIGSTOP budget circuit breaking." />
+  <meta property="og:url" content="https://a3152557994-ship-it.github.io/agent-guard/" />
+  <meta property="og:site_name" content="agent-guard" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="agent-guard — AI Coding Agent Cost X-Ray &amp; Loop Circuit Breaker" />
+  <meta name="twitter:description" content="Free local cost audit &amp; HUD. Pro $19 / ¥49 one-time buyout unlocks automated SIGSTOP budget &amp; loop circuit breaking." />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "agent-guard",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Linux",
+    "softwareVersion": "1.0.0",
+    "url": "https://a3152557994-ship-it.github.io/agent-guard/",
+    "downloadUrl": "https://github.com/a3152557994-ship-it/agent-guard",
+    "description": "Zero-dependency CLI & local HUD that scans Claude Code, Codex CLI, and Antigravity JSONL logs, detects ERROR_LOOP and FILE_THRASHING, and triggers SIGSTOP budget circuit breaking.",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Free Local Audit & HUD",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Pro Automated Circuit Breaker (Lifetime Buyout)",
+        "price": "19",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Pro 永久买断版 (CNY)",
+        "price": "49",
+        "priceCurrency": "CNY"
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #070b12;
+      --bg-elev: #0c121e;
+      --bg-card: #101827;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-dim: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.15);
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 80% 45% at 15% 0%, rgba(16, 185, 129, 0.11), transparent 60%),
+        radial-gradient(ellipse 70% 45% at 85% 5%, rgba(239, 68, 68, 0.09), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Navbar */
+    nav {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(7, 11, 18, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 800; font-size: 16px; color: #fff; }
+    .brand-mark {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--green), var(--cyan));
+      color: #04120c; display: grid; place-items: center; font-weight: 900; font-size: 13px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 13px; color: var(--muted); }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border-radius: 9px; padding: 9px 15px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+      transition: 0.15s ease; font-family: var(--sans);
+    }
+    .btn:hover { border-color: var(--cyan); color: #fff; text-decoration: none; }
+    .btn-primary {
+      background: var(--green); border-color: var(--green); color: #03150e; font-weight: 700;
+    }
+    .btn-primary:hover { filter: brightness(1.08); color: #03150e; border-color: var(--green); }
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24); border-color: #f59e0b; color: #1a1002; font-weight: 800;
+    }
+    .btn-amber:hover { filter: brightness(1.06); color: #1a1002; }
+    .mono { font-family: var(--mono); }
+
+    /* Hero */
+    .hero { padding: 62px 0 44px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+      border-radius: 999px; border: 1px solid rgba(16, 185, 129, 0.35);
+      background: var(--green-dim); color: #6ee7b7; font-family: var(--mono); font-size: 12px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0 auto 18px; max-width: 860px; font-size: clamp(30px, 5vw, 52px);
+      line-height: 1.13; letter-spacing: -0.03em; color: #f8fafc;
+    }
+    .hero-sub {
+      max-width: 720px; margin: 0 auto 28px; color: var(--muted); font-size: clamp(15px, 2vw, 18px);
+    }
+    .hero-cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+
+    .cmd-bar {
+      max-width: 760px; margin: 0 auto 14px; background: #05080f; border: 1px solid var(--border-hi);
+      border-radius: 12px; padding: 10px 14px; display: flex; align-items: center;
+      justify-content: space-between; gap: 12px; text-align: left;
+    }
+    .cmd-bar code {
+      font-family: var(--mono); font-size: 13px; color: #6ee7b7; overflow-x: auto; white-space: nowrap;
+    }
+    .trust-row {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 18px;
+      font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 12px;
+    }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    .sec-head { margin-bottom: 26px; }
+    .sec-kicker {
+      font-family: var(--mono); font-size: 12px; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--green); margin-bottom: 6px;
+    }
+    h2 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 32px); letter-spacing: -0.02em; color: #f8fafc; }
+    .sec-desc { margin: 0; color: var(--muted); max-width: 700px; font-size: 15px; }
+
+    /* Interactive Preview Terminal/HUD */
+    .preview-shell {
+      background: var(--bg-elev); border: 1px solid var(--border-hi); border-radius: 16px;
+      overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .preview-top {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 12px 16px; background: #090e18; border-bottom: 1px solid var(--border);
+    }
+    .dots { display: flex; gap: 7px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      font-family: var(--mono); font-size: 12px; padding: 6px 12px; border-radius: 7px;
+      background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .tab-btn.active { background: var(--green-dim); border-color: var(--green); color: #6ee7b7; }
+    .preview-body { padding: 20px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    pre.term {
+      margin: 0; background: #04070d; border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; color: #cbd5e1;
+    }
+    .t-green { color: #34d399; }
+    .t-amber { color: #fbbf24; }
+    .t-red { color: #f87171; }
+    .t-cyan { color: #38bdf8; }
+
+    /* Demo HUD mini cards */
+    .hud-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .hud-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .hud-k { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .hud-v { font-family: var(--mono); font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .hud-alert {
+      border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.07);
+      border-radius: 9px; padding: 11px 14px; font-family: var(--mono); font-size: 12px; margin-bottom: 10px;
+    }
+
+    /* Burn Calculator */
+    .calc-wrap {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px;
+      background: var(--bg-elev); border: 1px solid var(--border-hi); border-radius: 16px; padding: 24px;
+    }
+    .slider-group { margin-bottom: 18px; }
+    .slider-label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 14px; font-weight: 600; margin-bottom: 8px;
+    }
+    .slider-val { font-family: var(--mono); color: var(--cyan); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--green); cursor: pointer; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .preset-btn {
+      font-family: var(--mono); font-size: 12px; padding: 6px 10px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--muted); cursor: pointer;
+    }
+    .preset-btn.active { border-color: var(--cyan); color: #fff; background: var(--cyan-dim); }
+    .calc-result {
+      background: linear-gradient(160deg, #0f172a, #090d16);
+      border: 1px solid var(--border-hi); border-radius: 12px; padding: 20px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .burn-big { font-family: var(--mono); font-size: 36px; font-weight: 900; color: #f87171; line-height: 1.1; }
+    .roi-box {
+      background: var(--green-dim); border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 10px; padding: 12px 14px; font-size: 13px;
+    }
+
+    /* Comparison & Features */
+    .cards-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .feat-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+    }
+    .feat-icon {
+      display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px;
+      font-family: var(--mono); font-weight: 800; font-size: 14px; margin-bottom: 12px;
+    }
+    .feat-card h3 { margin: 0 0 8px; font-size: 17px; color: #f8fafc; }
+    .feat-card p { margin: 0; font-size: 14px; color: var(--muted); }
+
+    .comp-table-wrap {
+      overflow-x: auto; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 13px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-family: var(--mono); font-size: 12px; color: var(--muted); background: #090e18; }
+    .yes { color: var(--green); font-family: var(--mono); font-weight: 700; }
+    .no { color: #64748b; font-family: var(--mono); }
+
+    /* Pricing */
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+    .price-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .price-card.pro {
+      border-color: var(--green);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), var(--bg-card) 45%);
+    }
+    .price-tag { font-family: var(--mono); font-size: 32px; font-weight: 900; margin: 10px 0 4px; color: #fff; }
+    .price-list { list-style: none; padding: 0; margin: 16px 0 22px; }
+    .price-list li { padding: 6px 0; font-size: 14px; color: #cbd5e1; }
+    .price-list li::before { content: "✓ "; color: var(--green); font-family: var(--mono); font-weight: 800; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80; background: rgba(3, 6, 12, 0.8);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto;
+      background: #0c1320; border: 1px solid var(--border-hi); border-radius: 16px; padding: 24px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .modal-close {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 8px; padding: 5px 10px; cursor: pointer; font-family: var(--mono);
+    }
+    .box-sep { border-top: 1px solid var(--border); margin: 18px 0; padding-top: 18px; }
+    textarea, input[type="text"].key-input {
+      width: 100%; background: #05080f; border: 1px solid var(--border-hi); border-radius: 8px;
+      color: var(--text); font-family: var(--mono); font-size: 12px; padding: 10px 12px;
+    }
+    .verify-out {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-family: var(--mono);
+      font-size: 12px; display: none;
+    }
+    .verify-out.ok { display: block; background: var(--green-dim); border: 1px solid var(--green); color: #6ee7b7; }
+    .verify-out.bad { display: block; background: var(--red-dim); border: 1px solid var(--red); color: #fca5a5; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 30px 0 48px; color: var(--muted);
+      font-size: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .calc-wrap { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container nav-inner">
+      <a class="brand" href="#top" style="text-decoration:none">
+        <span class="brand-mark">AG</span>
+        <span>agent-guard</span>
+      </a>
+      <div class="nav-links">
+        <a href="#preview" data-i18n="navPreview">Live HUD</a>
+        <a href="#calculator" data-i18n="navCalc">Burn Calculator</a>
+        <a href="#compare" data-i18n="navCompare">Why Us</a>
+        <a href="#pricing" data-i18n="navPricing">Pricing</a>
+      </div>
+      <div class="nav-actions">
+        <button id="langToggle" class="btn mono" type="button">中文</button>
+        <button id="openProTop" class="btn btn-primary" type="button" data-i18n="navBuy">Get Pro ($19 / ¥49)</button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div class="eyebrow">
+        <span>●</span>
+        <span data-i18n="eyebrow">0 Dependencies · Node >= 20 · Claude Code + Codex CLI + Antigravity</span>
+      </div>
+      <h1 data-i18n="heroTitle">Stop Your AI Coding Agent From Burning $40 in an Infinite Loop Overnight</h1>
+      <p class="hero-sub" data-i18n="heroSub">
+        100% local X-Ray audit for Claude Code, OpenAI Codex CLI, and Antigravity session logs. Catch ERROR_LOOP &amp; FILE_THRASHING in 2 seconds — and auto-freeze runaway PIDs with SIGSTOP before your API wallet bleeds dry.
+      </p>
+      <div class="hero-cta">
+        <a href="#quickstart" class="btn btn-primary" data-i18n="ctaAudit">Run Free Local Audit</a>
+        <button id="openProHero" class="btn btn-amber" type="button" data-i18n="ctaPro">Unlock Pro Breaker — $19 / ¥49 Buyout</button>
+        <a href="https://github.com/a3152557994-ship-it/agent-guard" target="_blank" rel="noopener" class="btn mono">GitHub ↗</a>
+      </div>
+
+      <div id="quickstart" class="cmd-bar">
+        <code id="installCmd">git clone https://github.com/a3152557994-ship-it/agent-guard.git && cd agent-guard && node bin/agent-guard.mjs scan</code>
+        <button id="copyCmdBtn" class="btn mono" type="button" data-i18n="copy">Copy</button>
+      </div>
+      <div class="trust-row">
+        <span data-i18n="trust1">✓ Zero npm packages</span>
+        <span data-i18n="trust2">✓ Zero cloud uploads</span>
+        <span data-i18n="trust3">✓ Native tokens + transparent char-length fallback</span>
+        <span data-i18n="trust4">✓ Safe SIGSTOP + kill -CONT recovery</span>
+      </div>
+    </section>
+
+    <!-- Live Interactive Preview -->
+    <section id="preview">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="prevKicker">Instant Sunk-Cost X-Ray</div>
+        <h2 data-i18n="prevTitle">See Exactly Where Your Tokens &amp; Retries Leaked</h2>
+        <p class="sec-desc" data-i18n="prevDesc">Run scan, top, or hud for free on your machine right now. No login, no API key required.</p>
+      </div>
+
+      <div class="preview-shell">
+        <div class="preview-top">
+          <div class="dots">
+            <span class="dot" style="background:#ef4444"></span>
+            <span class="dot" style="background:#f59e0b"></span>
+            <span class="dot" style="background:#10b981"></span>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="tabScan">agent-guard scan</button>
+            <button class="tab-btn" data-tab="tabHud">agent-guard hud</button>
+            <button class="tab-btn" data-tab="tabWatch">watch --enforce (Pro)</button>
+          </div>
+        </div>
+        <div class="preview-body">
+          <div id="tabScan" class="tab-pane active">
+            <pre class="term"><span class="t-cyan">$ node bin/agent-guard.mjs demo</span>
+=== agent-guard Demo Report [DEMO DATA] ===
+Tier: FREE AUDIT | Scanned Files: 4 | Sessions: 4
+Total Spend: <span class="t-amber">$19.3928 (¥139.63 CNY)</span> | Est. Loop Waste: <span class="t-red">$10.0264 (¥72.19)</span>
+Tokens: 6,419,700 (native sessions: 4, char-estimated: 0) | Steps: 185 | Tool Calls: 102 | Errors: 11
+
+By Agent:
+  - claude-code   sessions=  2  cost=$  15.414 (¥110.98)  tokens=2,862,700  alerts=<span class="t-red">1</span>
+  - codex-cli     sessions=  1  cost=$   2.760 (¥19.87)   tokens=2,118,000  alerts=<span class="t-red">1</span>
+  - antigravity   sessions=  1  cost=$   1.219 (¥8.78)    tokens=1,439,000  alerts=<span class="t-amber">1</span>
+
+Anomalies Detected (3):
+  <span class="t-red">! [claude-code] checkout-api (cc-demo-9f2a10) -> $14.805 | ERROR_LOOP(x5), FILE_THRASHING(webhook.ts x8)</span>
+  <span class="t-red">! [codex-cli]   worker-sync  (cx-demo-4b88e2) -> $2.760  | ERROR_LOOP(x4)</span>
+  <span class="t-amber">! [antigravity] web-dashboard (ag-demo-7c12d9) -> $1.219 | FILE_THRASHING(PricingModal.tsx x6)</span></pre>
+          </div>
+
+          <div id="tabHud" class="tab-pane">
+            <div class="hud-grid">
+              <div class="hud-card">
+                <div class="hud-k" data-i18n="hudSpend">Total Agent Spend</div>
+                <div class="hud-v">$19.39</div>
+                <div class="mono" style="font-size:11px;color:var(--muted)">¥139.63 CNY</div>
+              </div>
+              <div class="hud-card">
+                <div class="hud-k" data-i18n="hudWaste">Loop Waste Est.</div>
+                <div class="hud-v" style="color:var(--amber)">$10.03</div>
+                <div class="mono" style="font-size:11px;color:var(--muted)">51.7% avoidable</div>
+              </div>
+              <div class="hud-card">
+                <div class="hud-k" data-i18n="hudAlerts">Active Alerts</div>
+                <div class="hud-v" style="color:var(--red)">3</div>
+                <div class="mono" style="font-size:11px;color:var(--muted)">ERROR_LOOP: 2 · THRASH: 2</div>
+              </div>
+              <div class="hud-card">
+                <div class="hud-k">HUD Endpoint</div>
+                <div class="hud-v" style="font-size:16px;color:var(--green);margin-top:10px">127.0.0.1:17895</div>
+                <div class="mono" style="font-size:11px;color:var(--muted)">POST /api/activate ready</div>
+              </div>
+            </div>
+            <div class="hud-alert">
+              <span class="t-red"><strong>[ERROR_LOOP x5 + FILE_THRASHING x8]</strong></span> checkout-api · <code>src/billing/webhook.ts</code> · $14.81 / ¥106.60
+            </div>
+            <div class="hud-alert" style="border-color:rgba(245,158,11,0.35);background:rgba(245,158,11,0.06)">
+              <span class="t-amber"><strong>[FILE_THRASHING x6]</strong></span> web-dashboard · <code>src/components/PricingModal.tsx</code> · $1.22 / ¥8.78
+            </div>
+          </div>
+
+          <div id="tabWatch" class="tab-pane">
+            <pre class="term"><span class="t-cyan">$ agent-guard watch --budget 5.00 --pid 48219 --enforce</span>
+🛡️  agent-guard watch active | budget=$5.00 | pid=48219 | mode=ENFORCE (SIGSTOP)
+<span class="t-amber">[poll #4] Monitoring 14 active logs... checkout-api @ $4.82 (4 consecutive errors)</span>
+<span class="t-red">🚨 CIRCUIT BREAKER TRIGGERED [ERROR_LOOP] (enforced)</span>
+   Session cc-demo-9f2a10 (claude-code) hit ERROR_LOOP (5 consecutive errors)
+   Event Logged: ~/.config/agent-guard/events.jsonl
+<span class="t-green">   ⏸️  Process 48219 paused via SIGSTOP. (Saved ~$22 in runaway retries)</span>
+<span class="t-cyan">   ▶️  Resume when ready: kill -CONT 48219</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive AI Burn Calculator -->
+    <section id="calculator">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="calcKicker">AI Runaway Loop Burn Calculator</div>
+        <h2 data-i18n="calcTitle">How Much Money Are Silent Retries Burning Per Month?</h2>
+        <p class="sec-desc" data-i18n="calcDesc">Drag the sliders to estimate wasted API &amp; subscription quota from stuck coding agents.</p>
+      </div>
+
+      <div class="calc-wrap">
+        <div>
+          <div class="slider-group">
+            <div class="slider-label">
+              <span data-i18n="calcRunsLabel">Autonomous / Overnight Agent Runs per Month</span>
+              <span class="slider-val" id="runsVal">20 runs</span>
+            </div>
+            <input id="runsRange" type="range" min="1" max="80" value="20" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span data-i18n="calcRateLabel">Stuck Loop / Thrashing Rate (%)</span>
+              <span class="slider-val" id="rateVal">25% (5 loops/mo)</span>
+            </div>
+            <input id="rateRange" type="range" min="5" max="60" step="5" value="25" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span data-i18n="calcCostLabel">Avg Burn per Unchecked Loop ($)</span>
+              <span class="slider-val" id="burnVal">$14.00 / loop</span>
+            </div>
+            <input id="burnRange" type="range" min="2" max="50" step="1" value="14" />
+            <div class="preset-row">
+              <button class="preset-btn active" type="button" data-burn="14">Claude Opus ($14)</button>
+              <button class="preset-btn" type="button" data-burn="8">Sonnet / Codex ($8)</button>
+              <button class="preset-btn" type="button" data-burn="4">Gemini Pro ($4)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="calc-result">
+          <div>
+            <div class="hud-k" data-i18n="calcWasteMonthly">Estimated Monthly Runaway Waste</div>
+            <div class="burn-big" id="monthlyWasteUsd">$70.00</div>
+            <div class="mono" style="color:var(--amber);font-size:15px;margin-top:4px" id="monthlyWasteCny">≈ ¥504.00 CNY / month</div>
+            <div class="mono" style="color:var(--muted);font-size:12px;margin-top:8px" id="annualWaste">$840.00 / year burned in retries</div>
+          </div>
+          <div class="roi-box">
+            <strong id="roiHeadline" style="color:#6ee7b7">3.7x ROI in Month 1 vs $19 Pro Buyout</strong>
+            <div id="roiSub" style="color:#cbd5e1;font-size:12.5px;margin-top:4px">
+              Preventing just 2 runaway loops pays back the $19 / ¥49 lifetime license and leaves $51+ in your pocket every month.
+            </div>
+          </div>
+          <button id="openProCalc" class="btn btn-amber" type="button" data-i18n="calcCta">Stop Bleeding Quota — Buy Pro ($19 / ¥49)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section>
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="featKicker">Engineered for Real Terminal Workflows</div>
+        <h2 data-i18n="featTitle">What Built-In Billing Dashboards &amp; Basic Trackers Miss</h2>
+      </div>
+      <div class="cards-3">
+        <div class="feat-card">
+          <div class="feat-icon" style="background:var(--red-dim);color:#fca5a5">ERR</div>
+          <h3 data-i18n="f1Title">ERROR_LOOP Detection (≥ 3x)</h3>
+          <p data-i18n="f1Desc">Flags consecutive non-zero exits, API timeouts, and failing test retries while ignoring normal source-file reads.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon" style="background:var(--amber-dim);color:#fcd34d">I/O</div>
+          <h3 data-i18n="f2Title">FILE_THRASHING Radar (≥ 5x)</h3>
+          <p data-i18n="f2Desc">Spots agents overwriting the same file 5+ times in one session across Claude Edit/Write, Codex apply_patch, and Antigravity tools.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon" style="background:var(--green-dim);color:#6ee7b7">STOP</div>
+          <h3 data-i18n="f3Title">Safe SIGSTOP + kill -CONT</h3>
+          <p data-i18n="f3Desc">Dry-run by default. With --enforce, pauses only non-system target PIDs via SIGSTOP so you can inspect &amp; resume anytime.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Competitor Comparison -->
+    <section id="compare">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="compKicker">Honest Comparison</div>
+        <h2 data-i18n="compTitle">Why Developers Pair or Upgrade Beyond Free Trackers</h2>
+      </div>
+      <div class="comp-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="cColFeat">Capability</th>
+              <th>Provider Dashboards</th>
+              <th>ccusage / Open Trackers</th>
+              <th style="color:var(--green)">agent-guard (Free + Pro)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-i18n="cRow1">Claude Code + Codex CLI + Antigravity unified</td>
+              <td class="no">Split across 3 portals</td>
+              <td class="no">Mostly Claude / no Antigravity</td>
+              <td class="yes">✓ All 3 out of the box</td>
+            </tr>
+            <tr>
+              <td data-i18n="cRow2">Zero npm dependencies (no supply-chain bloat)</td>
+              <td class="no">Cloud web UI</td>
+              <td class="no">Requires npm / bun deps</td>
+              <td class="yes">✓ Pure Node >= 20 stdlib</td>
+            </tr>
+            <tr>
+              <td data-i18n="cRow3">ERROR_LOOP &amp; FILE_THRASHING anomaly audit</td>
+              <td class="no">✗ Post-bill only</td>
+              <td class="no">✗ Token totals only</td>
+              <td class="yes">✓ Free in scan / top / hud</td>
+            </tr>
+            <tr>
+              <td data-i18n="cRow4">Live budget &amp; loop SIGSTOP circuit breaker</td>
+              <td class="no">✗ Hard monthly cap only</td>
+              <td class="no">✗ No process guard</td>
+              <td class="yes">✓ Pro ($19 / ¥49 one-time)</td>
+            </tr>
+            <tr>
+              <td data-i18n="cRow5">Privacy (100% offline, local Ed25519 key)</td>
+              <td class="no">Cloud hosted</td>
+              <td class="yes">✓ Local</td>
+              <td class="yes">✓ 100% Local + Offline Key</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section id="pricing">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="priceKicker">No Subscriptions · Pay Once</div>
+        <h2 data-i18n="priceTitle">Free Diagnostic Audit Forever. Pro Pays for Itself in One Loop.</h2>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div>
+            <div class="mono" style="color:var(--cyan);font-size:12px">OPEN SOURCE CLI</div>
+            <div class="price-tag">$0 <span style="font-size:14px;color:var(--muted);font-weight:500">/ forever</span></div>
+            <p style="color:var(--muted);font-size:14px" data-i18n="freeDesc">Inspect every dollar and catch historical loops locally.</p>
+            <ul class="price-list">
+              <li data-i18n="pf1">scan, top, demo &amp; --json export</li>
+              <li data-i18n="pf2">ERROR_LOOP &amp; FILE_THRASHING detection</li>
+              <li data-i18n="pf3">Local dark-mode Web HUD (127.0.0.1:17895)</li>
+              <li data-i18n="pf4">Multi-agent USD &amp; CNY bill breakdown</li>
+            </ul>
+          </div>
+          <a href="#quickstart" class="btn" data-i18n="freeBtn">Clone &amp; Scan Now</a>
+        </div>
+
+        <div class="price-card pro">
+          <div>
+            <div class="mono" style="color:var(--green);font-size:12px">PRO LIFETIME BUYOUT</div>
+            <div class="price-tag">$19 <span style="font-size:18px;color:var(--amber)">/ ¥49</span> <span style="font-size:13px;color:var(--muted);font-weight:500" data-i18n="onceTag">one-time</span></div>
+            <p style="color:var(--muted);font-size:14px" data-i18n="proDesc">Automated real-time watcher &amp; SIGSTOP circuit breaker.</p>
+            <ul class="price-list">
+              <li data-i18n="pp1">Unlocks `watch --budget &lt;usd&gt; --pid &lt;pid&gt;`</li>
+              <li data-i18n="pp2">Auto-pauses runaway agents via SIGSTOP (`--enforce`)</li>
+              <li data-i18n="pp3">Protected OS PID guard + `kill -CONT` recovery</li>
+              <li data-i18n="pp4">Offline Ed25519 key (`OPC1.`) — works air-gapped forever</li>
+            </ul>
+          </div>
+          <button id="openProCard" class="btn btn-amber" type="button" data-i18n="proBtn">Buy Pro / Verify OPC1 Key</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        <strong class="mono" style="color:#fff">agent-guard</strong> · MIT Open Core CLI ·
+        <span data-i18n="footerNote">100% local log parsing; zero telemetry.</span>
+      </div>
+      <div class="mono">
+        <a href="https://github.com/a3152557994-ship-it/agent-guard" target="_blank" rel="noopener">GitHub</a> ·
+        <a href="./llms.txt">llms.txt</a> ·
+        <a href="mailto:a3152557994@gmail.com">a3152557994@gmail.com</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Pro Buyout & WebCrypto Ed25519 Verifier Modal -->
+  <div id="proModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="mono" style="color:var(--green);font-size:12px">AGENT-GUARD PRO · $19 USD / ¥49 CNY LIFETIME</div>
+          <h3 id="modalTitle" style="margin:2px 0 0;font-size:20px" data-i18n="modalTitle">Get Your Offline OPC1. Pro License Key</h3>
+        </div>
+        <button id="closeModal" class="modal-close" type="button">✕ ESC</button>
+      </div>
+
+      <div id="payLinkSection" style="display:none;margin-bottom:14px">
+        <a id="payLinkAnchor" href="#" target="_blank" rel="noopener" class="btn btn-amber" style="width:100%" data-i18n="payOnlineBtn">Proceed to Instant Checkout ($19 / ¥49) ↗</a>
+      </div>
+
+      <p style="margin:0 0 10px;font-size:13.5px;color:var(--muted)" data-i18n="orderGuide">
+        Direct lifetime license order (zero recurring fee, v1.x updates included). Send your buyer email to receive an offline Ed25519 `OPC1.` key:
+      </p>
+
+      <div class="mono" style="font-size:12.5px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px">
+        <span>Email (Global): <a href="mailto:a3152557994@gmail.com?subject=%5Bagent-guard%20Pro%20Order%5D%20%2419%20%2F%20%C2%A549%20Lifetime%20License">a3152557994@gmail.com</a></span>
+        <span>QQ / 国内邮箱: <a href="mailto:3152557994@qq.com?subject=%5Bagent-guard%20Pro%20Order%5D%20%C2%A549%20%E6%B0%B8%E4%B9%85%E4%B9%B0%E6%96%AD%E6%BF%80%E6%B4%BB%E7%A0%81">3152557994@qq.com</a></span>
+      </div>
+
+      <textarea id="orderTemplate" rows="5" readonly>Subject: [agent-guard Pro Order] $19 / ¥49 Lifetime License
+
+Product: agent-guard (Pro Lifetime Buyout)
+Buyer Email (for OPC1. license binding): your-email@example.com
+Preferred Payment: $19 USD (Stripe/PayPal) / ¥49 CNY (WeChat/Alipay)</textarea>
+      <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+        <button id="copyOrderBtn" class="btn btn-primary" type="button" data-i18n="copyOrder">Copy Order Template</button>
+        <a class="btn" href="mailto:a3152557994@gmail.com?subject=%5Bagent-guard%20Pro%20Order%5D%20%2419%20%2F%20%C2%A549%20Lifetime%20License&body=Product%3A%20agent-guard%20(Pro%20Lifetime%20Buyout)%0ABuyer%20Email%3A%20your-email%40example.com%0APreferred%20Payment%3A%20%2419%20USD%20%2F%20%C2%A549%20CNY" data-i18n="openMail">Open Email Client ↗</a>
+      </div>
+
+      <div class="box-sep">
+        <div class="mono" style="font-size:13px;font-weight:700;margin-bottom:6px" data-i18n="verifyTitle">
+          Already have an OPC1. key? Instant In-Browser WebCrypto Ed25519 Verifier
+        </div>
+        <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted)" data-i18n="verifySub">
+          Verified locally in your browser using the public Ed25519 SPKI key — nothing leaves your device.
+        </p>
+        <input id="keyVerifyInput" class="key-input" type="text" placeholder="OPC1.<base64url_payload>.<base64url_signature>" />
+        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+          <button id="verifyKeyBtn" class="btn btn-primary" type="button" data-i18n="verifyBtn">Verify Signature Offline</button>
+          <button id="copyActivateCmdBtn" class="btn mono" type="button" style="display:none">Copy `agent-guard activate`</button>
+        </div>
+        <div id="verifyResult" class="verify-out"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Optional direct checkout URL slot (Stripe Payment Link / LemonSqueezy / Alipay).
+    // When non-empty, checkout button appears at top of the Pro Buyout Modal.
+    const PAY_LINK = "";
+    const PUBLIC_SPKI_BASE64 = "MCowBQYDK2VwAyEAP5NCVP7CT0tgaGLSGMe4r87SjYRWTM6gN6igBZYSXys=";
+
+    const I18N = {
+      en: {
+        navPreview: "Live HUD",
+        navCalc: "Burn Calculator",
+        navCompare: "Why Us",
+        navPricing: "Pricing",
+        navBuy: "Get Pro ($19 / ¥49)",
+        eyebrow: "0 Dependencies · Node >= 20 · Claude Code + Codex CLI + Antigravity",
+        heroTitle: "Stop Your AI Coding Agent From Burning $40 in an Infinite Loop Overnight",
+        heroSub: "100% local X-Ray audit for Claude Code, OpenAI Codex CLI, and Antigravity session logs. Catch ERROR_LOOP & FILE_THRASHING in 2 seconds — and auto-freeze runaway PIDs with SIGSTOP before your API wallet bleeds dry.",
+        ctaAudit: "Run Free Local Audit",
+        ctaPro: "Unlock Pro Breaker — $19 / ¥49 Buyout",
+        copy: "Copy",
+        trust1: "✓ Zero npm packages",
+        trust2: "✓ Zero cloud uploads",
+        trust3: "✓ Native tokens + transparent char-length fallback",
+        trust4: "✓ Safe SIGSTOP + kill -CONT recovery",
+        prevKicker: "Instant Sunk-Cost X-Ray",
+        prevTitle: "See Exactly Where Your Tokens & Retries Leaked",
+        prevDesc: "Run scan, top, or hud for free on your machine right now. No login, no API key required.",
+        hudSpend: "Total Agent Spend",
+        hudWaste: "Loop Waste Est.",
+        hudAlerts: "Active Alerts",
+        calcKicker: "AI Runaway Loop Burn Calculator",
+        calcTitle: "How Much Money Are Silent Retries Burning Per Month?",
+        calcDesc: "Drag the sliders to estimate wasted API & subscription quota from stuck coding agents.",
+        calcRunsLabel: "Autonomous / Overnight Agent Runs per Month",
+        calcRateLabel: "Stuck Loop / Thrashing Rate (%)",
+        calcCostLabel: "Avg Burn per Unchecked Loop ($)",
+        calcWasteMonthly: "Estimated Monthly Runaway Waste",
+        calcCta: "Stop Bleeding Quota — Buy Pro ($19 / ¥49)",
+        featKicker: "Engineered for Real Terminal Workflows",
+        featTitle: "What Built-In Billing Dashboards & Basic Trackers Miss",
+        f1Title: "ERROR_LOOP Detection (≥ 3x)",
+        f1Desc: "Flags consecutive non-zero exits, API timeouts, and failing test retries while ignoring normal source-file reads.",
+        f2Title: "FILE_THRASHING Radar (≥ 5x)",
+        f2Desc: "Spots agents overwriting the same file 5+ times in one session across Claude Edit/Write, Codex apply_patch, and Antigravity tools.",
+        f3Title: "Safe SIGSTOP + kill -CONT",
+        f3Desc: "Dry-run by default. With --enforce, pauses only non-system target PIDs via SIGSTOP so you can inspect & resume anytime.",
+        compKicker: "Honest Comparison",
+        compTitle: "Why Developers Pair or Upgrade Beyond Free Trackers",
+        cColFeat: "Capability",
+        cRow1: "Claude Code + Codex CLI + Antigravity unified",
+        cRow2: "Zero npm dependencies (no supply-chain bloat)",
+        cRow3: "ERROR_LOOP & FILE_THRASHING anomaly audit",
+        cRow4: "Live budget & loop SIGSTOP circuit breaker",
+        cRow5: "Privacy (100% offline, local Ed25519 key)",
+        priceKicker: "No Subscriptions · Pay Once",
+        priceTitle: "Free Diagnostic Audit Forever. Pro Pays for Itself in One Loop.",
+        freeDesc: "Inspect every dollar and catch historical loops locally.",
+        pf1: "scan, top, demo & --json export",
+        pf2: "ERROR_LOOP & FILE_THRASHING detection",
+        pf3: "Local dark-mode Web HUD (127.0.0.1:17895)",
+        pf4: "Multi-agent USD & CNY bill breakdown",
+        freeBtn: "Clone & Scan Now",
+        onceTag: "one-time",
+        proDesc: "Automated real-time watcher & SIGSTOP circuit breaker.",
+        pp1: "Unlocks `watch --budget <usd> --pid <pid>`",
+        pp2: "Auto-pauses runaway agents via SIGSTOP (`--enforce`)",
+        pp3: "Protected OS PID guard + `kill -CONT` recovery",
+        pp4: "Offline Ed25519 key (`OPC1.`) — works air-gapped forever",
+        proBtn: "Buy Pro / Verify OPC1 Key",
+        footerNote: "100% local log parsing; zero telemetry.",
+        modalTitle: "Get Your Offline OPC1. Pro License Key",
+        payOnlineBtn: "Proceed to Instant Checkout ($19 / ¥49) ↗",
+        orderGuide: "Direct lifetime license order (zero recurring fee, v1.x updates included). Send your buyer email to receive an offline Ed25519 OPC1. key:",
+        copyOrder: "Copy Order Template",
+        openMail: "Open Email Client ↗",
+        verifyTitle: "Already have an OPC1. key? Instant In-Browser WebCrypto Ed25519 Verifier",
+        verifySub: "Verified locally in your browser using the public Ed25519 SPKI key — nothing leaves your device.",
+        verifyBtn: "Verify Signature Offline"
+      },
+      zh: {
+        navPreview: "实况看板",
+        navCalc: "损耗计算器",
+        navCompare: "竞品对比",
+        navPricing: "买断定价",
+        navBuy: "Pro 买断 ($19 / ¥49)",
+        eyebrow: "零外部依赖 · Node >= 20 · 支持 Claude Code + Codex CLI + Antigravity",
+        heroTitle: "别再让 AI 编程 Agent 跑飞死循环，一夜烧光 $40 算力账单",
+        heroSub: "100% 本地透视 Claude Code、OpenAI Codex CLI 与 Antigravity 会话日志。2 秒揪出 ERROR_LOOP 连续报错与 FILE_THRASHING 高频改写，Pro 版自动发送 SIGSTOP 冻结失控进程，守住每一分算力额度。",
+        ctaAudit: "免费本地体检",
+        ctaPro: "解锁 Pro 熔断器 — $19 / ¥49 买断",
+        copy: "复制",
+        trust1: "✓ 零 npm 外部依赖",
+        trust2: "✓ 100% 离线零上传",
+        trust3: "✓ 原生 Token + 透明字符长度估算",
+        trust4: "✓ 安全 SIGSTOP + kill -CONT 一键恢复",
+        prevKicker: "即刻算力账单透视",
+        prevTitle: "一眼看穿过去跑飞了多少 Token 与人民币",
+        prevDesc: "本地免费运行 scan、top 或 hud，无需登录、无需 API Key，5 秒出体检报告。",
+        hudSpend: "累计 Agent 花费",
+        hudWaste: "死循环预估损耗",
+        hudAlerts: "异常告警会话",
+        calcKicker: "AI 死循环烧钱损耗计算器",
+        calcTitle: "Agent 无人值守卡死时，你每月白白烧掉多少钱？",
+        calcDesc: "拖动滑块估算失控重试造成的额外花费，对比 $19 / ¥49 一次性买断回本周期。",
+        calcRunsLabel: "每月挂机 / 自动运行 Agent 次数",
+        calcRateLabel: "遭遇死循环 / 原地改写震荡概率 (%)",
+        calcCostLabel: "单次未拦截死循环平均烧掉 ($)",
+        calcWasteMonthly: "每月预估无效烧钱损耗",
+        calcCta: "止损算力浪费 — ¥49 / $19 买断 Pro",
+        featKicker: "专为终端编程实战打造",
+        featTitle: "官方月账单和普通统计工具做不到的三件事",
+        f1Title: "ERROR_LOOP 连续报错循环检测 (≥ 3 次)",
+        f1Desc: "精准捕获连续非零退出码、API 超时与测试死磕重试，自动过滤正常的源代码读取。",
+        f2Title: "FILE_THRASHING 同文件震荡雷达 (≥ 5 次)",
+        f2Desc: "自动识别同一会话内对同一文件连续重写/Patch 5 次以上的卡死现场，跨三大 Agent 通用。",
+        f3Title: "安全 SIGSTOP 熔断 + kill -CONT 恢复",
+        f3Desc: "默认 dry-run 只告警不强杀；加 --enforce 时避开系统关键进程，冻结失控 PID 并打印恢复指令。",
+        compKicker: "客观对比",
+        compTitle: "为什么比平台自带账单或常规 Token 统计更省钱？",
+        cColFeat: "核心能力",
+        cRow1: "Claude Code + Codex CLI + Antigravity 三端统一",
+        cRow2: "零 npm 第三方依赖（无供应链投毒风险）",
+        cRow3: "ERROR_LOOP 与 FILE_THRASHING 死循环透视",
+        cRow4: "实时预算 & 死循环 SIGSTOP 自动熔断器",
+        cRow5: "隐私安全（纯本地解析 + 离线 Ed25519 授权）",
+        priceKicker: "拒绝订阅制 · 一次买断",
+        priceTitle: "免费透视定位损耗，Pro 一次买断挡住一次死循环即回本",
+        freeDesc: "永久免费盘点历史账单、定位高耗能会话与死循环元凶。",
+        pf1: "scan、top、demo 与 --json 数据导出",
+        pf2: "ERROR_LOOP 与 FILE_THRASHING 异常诊断",
+        pf3: "本地深色 Web HUD 看板 (127.0.0.1:17895)",
+        pf4: "多端美元 / 人民币双币种账单透视",
+        freeBtn: "立即克隆免费体验",
+        onceTag: "永久买断",
+        proDesc: "解锁无人值守 watch 实时监控与自动 SIGSTOP 预算熔断。",
+        pp1: "解锁 `watch --budget <usd> --pid <pid>` 守护",
+        pp2: "超预算或死循环自动发送 SIGSTOP 暂停 (`--enforce`)",
+        pp3: "系统关键 PID 防误杀保护 + `kill -CONT` 恢复",
+        pp4: "纯离线 Ed25519 激活码 (`OPC1.`)，断网永久可用",
+        proBtn: "购买 Pro / 离线验证 OPC1 激活码",
+        footerNote: "100% 本地日志解析，零遥测上传。",
+        modalTitle: "获取离线 OPC1. Pro 永久买断激活码",
+        payOnlineBtn: "前往在线结账 ($19 / ¥49 买断) ↗",
+        orderGuide: "一次性买断授权（无月费、包 v1.x 全版本）。复制下方订单模板发送至任意业务邮箱即可接收离线 Ed25519 激活码：",
+        copyOrder: "复制下单邮件模板",
+        openMail: "直接唤起邮件客户端 ↗",
+        verifyTitle: "已有 OPC1. 激活码？浏览器端 WebCrypto Ed25519 即时验签",
+        verifySub: "使用内置公钥直接在本地浏览器完成 Ed25519 密码学验签，数据绝不上传。",
+        verifyBtn: "离线验证签名"
+      }
+    };
+
+    const urlLang = new URLSearchParams(window.location.search).get("lang");
+    let currentLang = urlLang === "zh" || urlLang === "en"
+      ? urlLang
+      : (localStorage.getItem("ag_site_lang") || (navigator.language && navigator.language.startsWith("zh") ? "zh" : "en"));
+
+    function applyLanguage() {
+      const dict = I18N[currentLang];
+      document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
+      document.getElementById("langToggle").textContent = currentLang === "zh" ? "English" : "中文";
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const k = el.getAttribute("data-i18n");
+        if (dict[k]) el.textContent = dict[k];
+      });
+      updateCalculator();
+    }
+
+    document.getElementById("langToggle").addEventListener("click", () => {
+      currentLang = currentLang === "en" ? "zh" : "en";
+      localStorage.setItem("ag_site_lang", currentLang);
+      applyLanguage();
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.getAttribute("data-tab")).classList.add("active");
+      });
+    });
+
+    // Copy quickstart command
+    document.getElementById("copyCmdBtn").addEventListener("click", async () => {
+      const cmd = document.getElementById("installCmd").textContent;
+      await navigator.clipboard.writeText(cmd);
+      const btn = document.getElementById("copyCmdBtn");
+      const old = btn.textContent;
+      btn.textContent = currentLang === "zh" ? "已复制 ✓" : "Copied ✓";
+      setTimeout(() => (btn.textContent = old), 1600);
+    });
+
+    // Calculator
+    const runsRange = document.getElementById("runsRange");
+    const rateRange = document.getElementById("rateRange");
+    const burnRange = document.getElementById("burnRange");
+
+    function updateCalculator() {
+      const runs = Number(runsRange.value);
+      const rate = Number(rateRange.value);
+      const burn = Number(burnRange.value);
+      const incidents = Math.max(1, Math.round((runs * rate) / 100));
+      const monthlyUsd = incidents * burn;
+      const monthlyCny = monthlyUsd * 7.2;
+      const annualUsd = monthlyUsd * 12;
+      const roiMultiple = (monthlyUsd / 19).toFixed(1);
+
+      document.getElementById("runsVal").textContent = currentLang === "zh" ? `${runs} 次/月` : `${runs} runs`;
+      document.getElementById("rateVal").textContent = currentLang === "zh" ? `${rate}% (约 ${incidents} 次卡死)` : `${rate}% (${incidents} loops/mo)`;
+      document.getElementById("burnVal").textContent = `$${burn.toFixed(2)} / loop`;
+      document.getElementById("monthlyWasteUsd").textContent = `$${monthlyUsd.toFixed(2)}`;
+      document.getElementById("monthlyWasteCny").textContent = currentLang === "zh"
+        ? `≈ ¥${monthlyCny.toFixed(0)} 人民币 / 月`
+        : `≈ ¥${monthlyCny.toFixed(0)} CNY / month`;
+      document.getElementById("annualWaste").textContent = currentLang === "zh"
+        ? `一年累计浪费 $${annualUsd.toFixed(0)} (约 ¥${(annualUsd * 7.2).toFixed(0)})`
+        : `$${annualUsd.toFixed(0)} / year burned in retries`;
+
+      const loopsToBreakEven = Math.max(1, Math.ceil(19 / burn));
+      document.getElementById("roiHeadline").textContent = currentLang === "zh"
+        ? `首月回本 ${roiMultiple} 倍 · 挡住 ${loopsToBreakEven} 次死循环即赚回 ¥49`
+        : `${roiMultiple}x ROI in Month 1 vs $19 Pro Buyout`;
+      document.getElementById("roiSub").textContent = currentLang === "zh"
+        ? `买断价仅 $19 / ¥49，哪怕只拦截住 ${loopsToBreakEven} 次无人值守死循环就立刻回本，之后每月净省 $${Math.max(0, monthlyUsd - 19).toFixed(0)}+。`
+        : `Preventing just ${loopsToBreakEven} runaway loop(s) pays back the $19 / ¥49 lifetime license forever.`;
+    }
+
+    [runsRange, rateRange, burnRange].forEach((el) => el.addEventListener("input", updateCalculator));
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        burnRange.value = btn.getAttribute("data-burn");
+        updateCalculator();
+      });
+    });
+
+    // Pro Modal
+    const modal = document.getElementById("proModal");
+    if (PAY_LINK) {
+      document.getElementById("payLinkSection").style.display = "block";
+      document.getElementById("payLinkAnchor").href = PAY_LINK;
+    }
+
+    function openModal() {
+      modal.classList.add("open");
+    }
+    function closeModal() {
+      modal.classList.remove("open");
+    }
+    ["openProTop", "openProHero", "openProCalc", "openProCard"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", openModal);
+    });
+    document.getElementById("closeModal").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+    if (window.location.hash === "#pro") {
+      openModal();
+    }
+
+    document.getElementById("copyOrderBtn").addEventListener("click", async () => {
+      const txt = document.getElementById("orderTemplate").value;
+      await navigator.clipboard.writeText(txt);
+      const btn = document.getElementById("copyOrderBtn");
+      const old = btn.textContent;
+      btn.textContent = currentLang === "zh" ? "已复制订单模板 ✓" : "Copied Template ✓";
+      setTimeout(() => (btn.textContent = old), 1600);
+    });
+
+    // Browser WebCrypto Ed25519 Verifier
+    function base64UrlToUint8Array(str) {
+      const normalized = str.replace(/-/g, "+").replace(/_/g, "/");
+      const pad = "=".repeat((4 - (normalized.length % 4)) % 4);
+      const bin = atob(normalized + pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function verifyOpcTokenWebCrypto(token) {
+      const parts = String(token || "").trim().split(".");
+      if (parts.length !== 3 || parts[0] !== "OPC1" || !parts[1] || !parts[2]) {
+        return { valid: false, reason: "BAD_FORMAT (expected OPC1.<payload>.<sig>)" };
+      }
+      if (!window.crypto || !window.crypto.subtle) {
+        return { valid: false, reason: "WEBCRYPTO_UNAVAILABLE (use CLI `agent-guard activate <key>`)" };
+      }
+      try {
+        const spkiBin = atob(PUBLIC_SPKI_BASE64);
+        const spki = new Uint8Array(spkiBin.length);
+        for (let i = 0; i < spkiBin.length; i += 1) spki[i] = spkiBin.charCodeAt(i);
+
+        const publicKey = await crypto.subtle.importKey("spki", spki, { name: "Ed25519" }, false, ["verify"]);
+        const sigBytes = base64UrlToUint8Array(parts[2]);
+        const msgBytes = new TextEncoder().encode("OPC1." + parts[1]);
+        const sigOk = await crypto.subtle.verify({ name: "Ed25519" }, publicKey, sigBytes, msgBytes);
+        if (!sigOk) {
+          return { valid: false, reason: "BAD_SIGNATURE" };
+        }
+        const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(parts[1]));
+        const payload = JSON.parse(payloadJson);
+        if (payload.p !== "agent-guard" && payload.p !== "*") {
+          return { valid: false, reason: "PRODUCT_MISMATCH (" + payload.p + ")" };
+        }
+        if (payload.exp && payload.exp > 0 && Math.floor(Date.now() / 1000) > payload.exp) {
+          return { valid: false, reason: "EXPIRED" };
+        }
+        return { valid: true, payload };
+      } catch (err) {
+        return {
+          valid: false,
+          reason: "Browser WebCrypto Ed25519 error (" + err.message + ") — run `agent-guard activate` in Node >= 20",
+        };
+      }
+    }
+
+    let lastVerifiedToken = "";
+    document.getElementById("verifyKeyBtn").addEventListener("click", async () => {
+      const token = document.getElementById("keyVerifyInput").value.trim();
+      const out = document.getElementById("verifyResult");
+      const copyBtn = document.getElementById("copyActivateCmdBtn");
+      const res = await verifyOpcTokenWebCrypto(token);
+      if (res.valid) {
+        lastVerifiedToken = token;
+        const p = res.payload;
+        const expText = p.exp ? new Date(p.exp * 1000).toISOString() : "Lifetime (Permanent)";
+        out.className = "verify-out ok";
+        out.textContent = `VALID Ed25519 LICENSE ✓ | product=${p.p} | email=${p.e} | plan=${p.plan} | exp=${expText}`;
+        copyBtn.style.display = "inline-flex";
+      } else {
+        lastVerifiedToken = "";
+        out.className = "verify-out bad";
+        out.textContent = `INVALID LICENSE ✕ | ${res.reason}`;
+        copyBtn.style.display = "none";
+      }
+    });
+
+    document.getElementById("copyActivateCmdBtn").addEventListener("click", async () => {
+      if (!lastVerifiedToken) return;
+      await navigator.clipboard.writeText(`node bin/agent-guard.mjs activate "${lastVerifiedToken}"`);
+      const btn = document.getElementById("copyActivateCmdBtn");
+      const old = btn.textContent;
+      btn.textContent = "Copied CLI Command ✓";
+      setTimeout(() => (btn.textContent = old), 1600);
+    });
+
+    applyLanguage();
+  </script>
+</body>
+</html>
