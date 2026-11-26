@@ -81,22 +81,53 @@ export function checkTargetPidSafety(pid, resolveCmdFn = resolveProcessCommand) 
 
 /**
  * Evaluate scanned sessions against single-session budget & ERROR_LOOP thresholds.
+ * By default, when `minMtimeMs` is provided (`watchStartTime - 5000`), historical logs
+ * older than `minMtimeMs` are ignored so old sessions never freeze newly launched processes.
  */
-export function evaluateBreakConditions({ summary, budgetUsd = 10, detectLoops = true } = {}) {
-  const sessions = summary?.sessions || [];
+export function evaluateBreakConditions({
+  summary,
+  budgetUsd = 10,
+  detectLoops = true,
+  minMtimeMs = null,
+  sessionId = null,
+  baselineByFile = null,
+} = {}) {
+  const rawSessions = summary?.sessions || [];
   const threshold = Number(budgetUsd);
+  const targetSession = typeof sessionId === "string" && sessionId.trim() ? sessionId.trim() : null;
+
+  const sessions = rawSessions.filter((s) => {
+    if (targetSession) {
+      const sid = String(s.sessionId || "");
+      const label = String(s.label || "");
+      const matchesSession =
+        sid === targetSession || sid.startsWith(targetSession) || label === targetSession;
+      if (!matchesSession) return false;
+    }
+    if (typeof minMtimeMs === "number" && Number.isFinite(minMtimeMs) && minMtimeMs > 0) {
+      const mtime = Number(s.mtimeMs ?? 0);
+      if (mtime < minMtimeMs) return false;
+    }
+    return true;
+  });
 
   for (const s of sessions) {
-    if (threshold > 0 && s.costUsd >= threshold) {
+    const base = baselineByFile instanceof Map && s.filePath ? baselineByFile.get(s.filePath) : null;
+    const effectiveCostUsd = base ? Math.max(0, Number((s.costUsd - base.costUsd).toFixed(6))) : s.costUsd;
+    const hasNewErrorLoop = base
+      ? s.hasErrorLoop && (s.errorLoops?.length || 0) > base.errorLoopCount
+      : s.hasErrorLoop;
+
+    if (threshold > 0 && effectiveCostUsd >= threshold) {
       return {
         triggered: true,
         reason: "BUDGET_EXCEEDED",
-        message: `Session ${s.sessionId} (${s.agent}) spent $${s.costUsd.toFixed(4)} >= budget $${threshold.toFixed(2)}`,
+        message: `Session ${s.sessionId} (${s.agent}) spent $${effectiveCostUsd.toFixed(4)} >= budget $${threshold.toFixed(2)}`,
         offender: s,
       };
     }
-    if (detectLoops && s.hasErrorLoop) {
-      const topLoop = s.errorLoops?.[0];
+    if (detectLoops && hasNewErrorLoop) {
+      const topLoop = s.errorLoops?.[s.errorLoops.length - 1] || s.errorLoops?.[0];
       return {
         triggered: true,
         reason: "ERROR_LOOP",
@@ -109,7 +140,7 @@ export function evaluateBreakConditions({ summary, budgetUsd = 10, detectLoops =
   return {
     triggered: false,
     reason: "OK",
-    message: "All monitored sessions within budget and loop thresholds.",
+    message: "All monitored active sessions within budget and loop thresholds.",
     offender: null,
   };
 }
@@ -190,18 +221,22 @@ export function triggerCircuitBreak({
 }
 
 /**
- * Run the Pro circuit-breaker watcher (`watch --budget <usd> --pid <pid>`).
+ * Run the Pro circuit-breaker watcher (`watch --budget <usd> --pid <pid> [--session <id>]`).
  */
 export async function runWatch(options = {}) {
   const {
     budgetUsd = 10,
     pid = null,
+    session = null,
+    sessionId: rawSessionId = null,
     dir = null,
     homeDir = os.homedir(),
     intervalMs = 2000,
     enforce = false,
     once = false,
     maxPolls = 0,
+    watchStartTime = Date.now(),
+    graceWindowMs = 5000,
     licensePath = null,
     expectedProduct = PRODUCT_SLUG,
     pubSpkiBase64 = PUBLIC_SPKI_BASE64,
@@ -211,6 +246,9 @@ export async function runWatch(options = {}) {
     killFn,
     resolveCmdFn,
   } = options;
+
+  const sessionId = rawSessionId || session || null;
+  const minMtimeMs = Number(watchStartTime) - Math.max(0, Number(graceWindowMs) || 5000);
 
   const license = getLicenseStatus({ licensePath, expectedProduct, pubSpkiBase64 });
   if (!license.active) {
@@ -223,19 +261,39 @@ export async function runWatch(options = {}) {
     };
   }
 
+  // Record pre-existing historical session baselines (files older than watchStartTime - 5000)
+  // so even if a week-old session is later resumed, historical spend/errors do not false-trip.
+  const baselineByFile = new Map();
+  const initialSummary = scanSessions({ dir, homeDir });
+  for (const s of initialSummary.sessions || []) {
+    if (s.filePath && Number(s.mtimeMs ?? 0) < minMtimeMs) {
+      baselineByFile.set(s.filePath, {
+        costUsd: s.costUsd,
+        errorLoopCount: s.errorLoops?.length || 0,
+      });
+    }
+  }
+
   let polls = 0;
 
   while (true) {
     if (signal?.aborted) {
-      return { ok: true, aborted: true, triggered: false, polls };
+      return { ok: true, aborted: true, triggered: false, polls, watchStartTime };
     }
 
     polls += 1;
-    const summary = scanSessions({ dir, homeDir });
-    const evalRes = evaluateBreakConditions({ summary, budgetUsd, detectLoops: true });
+    const summary = polls === 1 ? initialSummary : scanSessions({ dir, homeDir });
+    const evalRes = evaluateBreakConditions({
+      summary,
+      budgetUsd,
+      detectLoops: true,
+      minMtimeMs,
+      sessionId,
+      baselineByFile,
+    });
 
     if (typeof onPoll === "function") {
-      onPoll({ poll: polls, summary, evaluation: evalRes });
+      onPoll({ poll: polls, summary, evaluation: evalRes, watchStartTime, minMtimeMs });
     }
 
     if (evalRes.triggered) {
@@ -254,6 +312,8 @@ export async function runWatch(options = {}) {
         locked: false,
         triggered: true,
         polls,
+        watchStartTime,
+        sessionId,
         license,
         evaluation: evalRes,
         event,
@@ -266,6 +326,8 @@ export async function runWatch(options = {}) {
         locked: false,
         triggered: false,
         polls,
+        watchStartTime,
+        sessionId,
         license,
         evaluation: evalRes,
         summary,

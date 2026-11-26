@@ -18,6 +18,7 @@ import {
 } from "../src/license.mjs";
 import {
   runWatch,
+  evaluateBreakConditions,
   triggerCircuitBreak,
   checkTargetPidSafety,
 } from "../src/breaker.mjs";
@@ -499,4 +500,104 @@ test("HUD server serves HTML dashboard, /api/summary JSON, and /api/activate Pro
   } finally {
     await hud.close();
   }
+});
+
+test("watchStartTime ignores historical week-old logs and --session scopes active circuit breaking", async () => {
+  const dir = makeTempDir("ag-watch-mtime-");
+  const logsDir = path.join(dir, "logs");
+  const licensePath = path.join(dir, "cfg", "license.json");
+  const eventsPath = path.join(dir, "cfg", "events.jsonl");
+
+  const { privateKey, pubSpkiB64 } = createEphemeralKeypair();
+  const { token } = signTestToken(privateKey);
+  activateLicense(token, { licensePath, pubSpkiBase64: pubSpkiB64 });
+
+  // 1. Write a week-old historical session that exceeded $50 budget AND had an ERROR_LOOP
+  const staleLog = path.join(logsDir, "last-week-runaway.jsonl");
+  writeJsonl(staleLog, [
+    {
+      type: "assistant",
+      sessionId: "stale-week-old",
+      message: {
+        id: "m_old",
+        model: "claude-opus-4-5",
+        usage: { input_tokens: 2_000_000, output_tokens: 500_000 },
+      },
+    },
+    { type: "tool_result", is_error: true, content: "old err 1" },
+    { type: "tool_result", is_error: true, content: "old err 2" },
+    { type: "tool_result", is_error: true, content: "old err 3" },
+  ]);
+  const sevenDaysAgoSec = Math.floor((Date.now() - 7 * 86400 * 1000) / 1000);
+  fs.utimesSync(staleLog, sevenDaysAgoSec, sevenDaysAgoSec);
+
+  // 2. Write a brand-new healthy active session
+  const freshHealthyLog = path.join(logsDir, "fresh-healthy.jsonl");
+  writeJsonl(freshHealthyLog, [
+    {
+      type: "assistant",
+      sessionId: "fresh-active-01",
+      message: {
+        id: "m_new_1",
+        model: "claude-sonnet-4-5",
+        usage: { input_tokens: 2000, output_tokens: 300 },
+      },
+    },
+  ]);
+
+  // Must NOT false-trigger on week-old historical session!
+  const cleanWatch = await runWatch({
+    dir: logsDir,
+    budgetUsd: 5,
+    pid: 88888,
+    once: true,
+    licensePath,
+    pubSpkiBase64: pubSpkiB64,
+    eventsPath,
+  });
+  assert.equal(cleanWatch.ok, true);
+  assert.equal(cleanWatch.triggered, false, "Should never freeze new process due to historical logs");
+
+  // 3. Now add a second active session in ERROR_LOOP, while scoping --session to fresh-active-01
+  const noisyOtherLog = path.join(logsDir, "other-active-loop.jsonl");
+  writeJsonl(noisyOtherLog, [
+    { session_id: "other-session-99", is_error: true, output: "err A" },
+    { session_id: "other-session-99", is_error: true, output: "err B" },
+    { session_id: "other-session-99", is_error: true, output: "err C" },
+  ]);
+
+  const scopedSafe = await runWatch({
+    dir: logsDir,
+    budgetUsd: 5,
+    sessionId: "fresh-active-01",
+    once: true,
+    licensePath,
+    pubSpkiBase64: pubSpkiB64,
+    eventsPath,
+  });
+  assert.equal(scopedSafe.triggered, false, "--session fresh-active-01 should ignore other-session-99");
+
+  // Without --session (or with --session other-session-99), the newly active loop triggers properly
+  const scopedHit = await runWatch({
+    dir: logsDir,
+    budgetUsd: 5,
+    sessionId: "other-session-99",
+    once: true,
+    licensePath,
+    pubSpkiBase64: pubSpkiB64,
+    eventsPath,
+  });
+  assert.equal(scopedHit.triggered, true);
+  assert.equal(scopedHit.evaluation.offender.sessionId, "other-session-99");
+  assert.equal(scopedHit.event.reason, "ERROR_LOOP");
+
+  // Direct evaluateBreakConditions check with minMtimeMs
+  const directEval = evaluateBreakConditions({
+    summary: cleanWatch.summary,
+    budgetUsd: 5,
+    minMtimeMs: Date.now() - 5000,
+  });
+  assert.equal(directEval.triggered, false);
+
+  fs.rmSync(dir, { recursive: true, force: true });
 });

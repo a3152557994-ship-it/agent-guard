@@ -67,6 +67,7 @@ Options:
   --limit <n>           Limit number of sessions displayed (default for top: 10)
   --budget <usd>        Single-session USD budget threshold for watch (default: 10)
   --pid <pid>           Target agent PID for watch circuit-breaker (dry-run unless --enforce)
+  --session <id>        Monitor only a specific session ID / prefix in watch mode
   --enforce             Send SIGSTOP to non-critical target PID on breach (prints kill -CONT)
   --interval <ms>       Polling interval for watch in milliseconds (default: 2000)
   --once                Run a single watch poll pass and exit
@@ -264,6 +265,7 @@ async function main() {
   if (command === "watch") {
     const budgetUsd = flags.budget !== undefined ? Number(flags.budget) : 10;
     const pid = flags.pid !== undefined ? Number(flags.pid) : null;
+    const sessionId = typeof flags.session === "string" ? flags.session : null;
     const dir = typeof flags.dir === "string" ? flags.dir : null;
     const intervalMs = flags.interval !== undefined ? Number(flags.interval) : 2000;
     const enforce = Boolean(flags.enforce);
@@ -276,13 +278,14 @@ async function main() {
 
     if (!asJson && license.active) {
       console.log(
-        `🛡️  agent-guard watch active | budget=$${budgetUsd.toFixed(2)} | pid=${pid ?? "none"} | mode=${enforce ? "ENFORCE (SIGSTOP)" : "DRY-RUN"}`,
+        `🛡️  agent-guard watch active | budget=$${budgetUsd.toFixed(2)} | pid=${pid ?? "none"}${sessionId ? ` | session=${sessionId}` : ""} | mode=${enforce ? "ENFORCE (SIGSTOP)" : "DRY-RUN"}`,
       );
     }
 
     const res = await runWatch({
       budgetUsd,
       pid,
+      sessionId,
       dir,
       intervalMs,
       enforce,

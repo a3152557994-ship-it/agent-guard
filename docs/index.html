@@ -653,22 +653,30 @@ Anomalies Detected (3):
       </div>
 
       <p style="margin:0 0 10px;font-size:13.5px;color:var(--muted)" data-i18n="orderGuide">
-        Direct lifetime license order (zero recurring fee, v1.x updates included). Send your buyer email to receive an offline Ed25519 `OPC1.` key:
+        Choose single CLI lifetime buyout ($19 / ¥49) or the <strong>OPC All-Access Master Key (¥39 / $14.99, <code>p="*"</code> unlocks all OPC tools)</strong>. Copy the order command and message Support QQ / Email <code>3152557994</code>:
       </p>
 
-      <div class="mono" style="font-size:12.5px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px">
-        <span>Email (Global): <a href="mailto:a3152557994@gmail.com?subject=%5Bagent-guard%20Pro%20Order%5D%20%2419%20%2F%20%C2%A549%20Lifetime%20License">a3152557994@gmail.com</a></span>
-        <span>QQ / 国内邮箱: <a href="mailto:3152557994@qq.com?subject=%5Bagent-guard%20Pro%20Order%5D%20%C2%A549%20%E6%B0%B8%E4%B9%85%E4%B9%B0%E6%96%AD%E6%BF%80%E6%B4%BB%E7%A0%81">3152557994@qq.com</a></span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <label style="font-size:12.5px;cursor:pointer;padding:6px 10px;border:1px solid var(--green);border-radius:8px;background:rgba(16,185,129,0.12)">
+          <input type="radio" name="agPlanRadio" value="bundle" checked onchange="window.__setAgPlan('bundle')" /> 🎁 All-Access 通票 (¥39 / $14.99 · p="*")
+        </label>
+        <label style="font-size:12.5px;cursor:pointer;padding:6px 10px;border:1px solid var(--line, #2a3446);border-radius:8px">
+          <input type="radio" name="agPlanRadio" value="single" onchange="window.__setAgPlan('single')" /> 单品买断 ($19 / ¥49 · agent-guard)
+        </label>
       </div>
 
-      <textarea id="orderTemplate" rows="5" readonly>Subject: [agent-guard Pro Order] $19 / ¥49 Lifetime License
+      <div class="mono" style="font-size:12.5px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <span>客服 QQ / 邮箱: <strong style="color:#6ee7b7">3152557994@qq.com</strong></span>
+        <button class="btn" type="button" style="padding:4px 10px;font-size:12px" onclick="navigator.clipboard.writeText('3152557994');this.textContent='已复制 QQ: 3152557994 ✓'">复制客服 QQ 3152557994</button>
+        <span>Global: <strong style="color:#93c5fd">a3152557994@gmail.com</strong></span>
+      </div>
 
-Product: agent-guard (Pro Lifetime Buyout)
-Buyer Email (for OPC1. license binding): your-email@example.com
-Preferred Payment: $19 USD (Stripe/PayPal) / ¥49 CNY (WeChat/Alipay)</textarea>
+      <textarea id="orderTemplate" rows="4" readonly>[OPC 订单口令] 购买 All-Access 全站通票 (¥39 / $14.99 · p="*", 含 agent-guard Pro)
+联系通道: QQ 3152557994 / 邮箱 3152557994@qq.com (Global: a3152557994@gmail.com)
+接收激活码邮箱: (请填写您的邮箱)</textarea>
       <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
-        <button id="copyOrderBtn" class="btn btn-primary" type="button" data-i18n="copyOrder">Copy Order Template</button>
-        <a class="btn" href="mailto:a3152557994@gmail.com?subject=%5Bagent-guard%20Pro%20Order%5D%20%2419%20%2F%20%C2%A549%20Lifetime%20License&body=Product%3A%20agent-guard%20(Pro%20Lifetime%20Buyout)%0ABuyer%20Email%3A%20your-email%40example.com%0APreferred%20Payment%3A%20%2419%20USD%20%2F%20%C2%A549%20CNY" data-i18n="openMail">Open Email Client ↗</a>
+        <button id="copyOrderBtn" class="btn btn-primary" type="button" data-i18n="copyOrder">📋 一键复制订单口令</button>
+        <a id="openMailAnchor" class="btn" href="mailto:3152557994@qq.com?cc=a3152557994@gmail.com&subject=%5BOPC%20Order%5D%20All-Access%20Master%20Key%20(%C2%A539%20%2F%20%2414.99)" data-i18n="openMail">📧 邮件快速通道 ↗</a>
       </div>
 
       <div class="box-sep">
@@ -759,9 +767,9 @@ Preferred Payment: $19 USD (Stripe/PayPal) / ¥49 CNY (WeChat/Alipay)</textarea>
         footerNote: "100% local log parsing; zero telemetry.",
         modalTitle: "Get Your Offline OPC1. Pro License Key",
         payOnlineBtn: "Proceed to Instant Checkout ($19 / ¥49) ↗",
-        orderGuide: "Direct lifetime license order (zero recurring fee, v1.x updates included). Send your buyer email to receive an offline Ed25519 OPC1. key:",
-        copyOrder: "Copy Order Template",
-        openMail: "Open Email Client ↗",
+        orderGuide: "Choose single CLI buyout ($19 / ¥49) or OPC All-Access Master Key (¥39 / $14.99, p=\"*\"). Copy the order command and message Support QQ / Email 3152557994:",
+        copyOrder: "📋 Copy Order Command",
+        openMail: "📧 Email Fast-Track ↗",
         verifyTitle: "Already have an OPC1. key? Instant In-Browser WebCrypto Ed25519 Verifier",
         verifySub: "Verified locally in your browser using the public Ed25519 SPKI key — nothing leaves your device.",
         verifyBtn: "Verify Signature Offline"
@@ -830,9 +838,9 @@ Preferred Payment: $19 USD (Stripe/PayPal) / ¥49 CNY (WeChat/Alipay)</textarea>
         footerNote: "100% 本地日志解析，零遥测上传。",
         modalTitle: "获取离线 OPC1. Pro 永久买断激活码",
         payOnlineBtn: "前往在线结账 ($19 / ¥49 买断) ↗",
-        orderGuide: "一次性买断授权（无月费、包 v1.x 全版本）。复制下方订单模板发送至任意业务邮箱即可接收离线 Ed25519 激活码：",
-        copyOrder: "复制下单邮件模板",
-        openMail: "直接唤起邮件客户端 ↗",
+        orderGuide: "可选单品永久买断（$19 / ¥49）或 OPC 全站通票（¥39 / $14.99，p=\"*\" 一码解锁全站微工具）。一键复制下方订单口令并联系客服 QQ / 邮箱 3152557994 秒发激活码：",
+        copyOrder: "📋 一键复制订单口令",
+        openMail: "📧 邮件快速通道 ↗",
         verifyTitle: "已有 OPC1. 激活码？浏览器端 WebCrypto Ed25519 即时验签",
         verifySub: "使用内置公钥直接在本地浏览器完成 Ed25519 密码学验签，数据绝不上传。",
         verifyBtn: "离线验证签名"
@@ -952,6 +960,18 @@ Preferred Payment: $19 USD (Stripe/PayPal) / ¥49 CNY (WeChat/Alipay)</textarea>
     if (window.location.hash === "#pro") {
       openModal();
     }
+
+    window.__setAgPlan = function(plan) {
+      const tpl = document.getElementById("orderTemplate");
+      const mailA = document.getElementById("openMailAnchor");
+      if (plan === "single") {
+        tpl.value = `[OPC 订单口令] 购买 agent-guard Pro 单品永久买断 ($19 / ¥49)\n联系通道: QQ 3152557994 / 邮箱 3152557994@qq.com (Global: a3152557994@gmail.com)\n接收激活码邮箱: (请填写您的邮箱)`;
+        if (mailA) mailA.href = "mailto:3152557994@qq.com?cc=a3152557994@gmail.com&subject=" + encodeURIComponent("[agent-guard Pro] $19 / ¥49 Lifetime Order");
+      } else {
+        tpl.value = `[OPC 订单口令] 购买 All-Access 全站通票 (¥39 / $14.99 · p=\"*\", 含 agent-guard Pro)\n联系通道: QQ 3152557994 / 邮箱 3152557994@qq.com (Global: a3152557994@gmail.com)\n接收激活码邮箱: (请填写您的邮箱)`;
+        if (mailA) mailA.href = "mailto:3152557994@qq.com?cc=a3152557994@gmail.com&subject=" + encodeURIComponent("[OPC All-Access] ¥39 / $14.99 Master Key Order");
+      }
+    };
 
     document.getElementById("copyOrderBtn").addEventListener("click", async () => {
       const txt = document.getElementById("orderTemplate").value;
