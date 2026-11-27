@@ -293,8 +293,8 @@ function renderHudHtml() {
         estWaste: "Loop Waste Est.",
         anomalies: "Runaway Loops",
         sessionsScanned: "Sessions & Tokens",
-        proTitle: "Pro License & Automated SIGSTOP Watchdog ($19 / ¥49 Buyout)",
-        activateBtn: "Activate Pro Key",
+        proTitle: "100% Free Automated SIGSTOP Watchdog (No Key Required)",
+        activateBtn: "Verify Optional Key",
         alertsTitle: "Detected Anomalies (ERROR_LOOP >= 3 · FILE_THRASHING >= 5)",
         sessionsTitle: "Top Sessions by Cost",
         colProject: "Project / Session",
@@ -303,19 +303,19 @@ function renderHudHtml() {
         colSteps: "Steps / Tools / Err",
         colFlags: "Alerts",
         noAlerts: "No ERROR_LOOP or FILE_THRASHING detected across scanned sessions.",
-        freeMsg: "Free tier: read-only X-Ray & HUD. Pro ($19 / ¥49 lifetime) unlocks watch --budget --pid SIGSTOP breaker.",
-        proActive: "PRO ACTIVE",
-        freeBadge: "FREE AUDIT"
+        freeMsg: "100% Free & Unlimited: scan, hud & watch --budget --pid SIGSTOP breaker are all unlocked!",
+        proActive: "SUPPORTER KEY",
+        freeBadge: "100% FREE UNLIMITED"
       },
       zh: {
-        subtitle: "AI 编程 Agent 本地算力账单透视与死循环熔断看板（100% 离线）",
+        subtitle: "AI 编程 Agent 本地算力账单透视与死循环熔断看板（100% 免费离线）",
         refresh: "立即刷新",
         totalSpend: "累计 Agent 花费",
         estWaste: "死循环预估损耗",
         anomalies: "异常死循环会话",
         sessionsScanned: "扫描会话与 Token",
-        proTitle: "Pro 离线买断激活（$19 / ¥49 解锁 watch 自动预算熔断）",
-        activateBtn: "立即激活 Pro",
+        proTitle: "100% 免费开放 · 自动 SIGSTOP 预算熔断守护指令（免激活码直用）",
+        activateBtn: "验证可选凭证",
         alertsTitle: "死循环与改写震荡告警（ERROR_LOOP ≥ 3 · FILE_THRASHING ≥ 5）",
         sessionsTitle: "高耗能会话排行榜",
         colProject: "项目 / 会话 ID",
@@ -324,9 +324,9 @@ function renderHudHtml() {
         colSteps: "步数 / 工具 / 报错",
         colFlags: "熔断告警",
         noAlerts: "当前扫描会话未发现连续报错死循环或同文件高频改写。",
-        freeMsg: "免费版支持全量审计与只读看板；Pro（$19 / ¥49 买断）解锁 watch --budget --pid 自动熔断。",
-        proActive: "PRO 已激活",
-        freeBadge: "免费审计版"
+        freeMsg: "全部功能（含 watch --budget --pid 自动熔断）已 100% 免费开放；企业定制联系 3152557994@qq.com",
+        proActive: "已绑支持凭证",
+        freeBadge: "100% 免费全功能版"
       }
     };
 

@@ -376,7 +376,7 @@ test("Ed25519 license verification, tamper rejection, product mismatch, expiry, 
   assert.equal(status.payload.e, "dev@acme.io");
 });
 
-test("circuit breaker enforces Pro gating, dry-run logging, safe PID checks, and SIGSTOP mock", async () => {
+test("circuit breaker runs 100% free without license lock, supports dry-run logging, safe PID checks, and SIGSTOP mock", async () => {
   const dir = makeTempDir();
   const logFile = path.join(dir, "logs", "runaway.jsonl");
   const licensePath = path.join(dir, "cfg", "license.json");
@@ -388,23 +388,7 @@ test("circuit breaker enforces Pro gating, dry-run logging, safe PID checks, and
     { type: "tool_result", is_error: true, content: "err 3" },
   ]);
 
-  // Free tier locked
-  const locked = await runWatch({
-    dir: path.join(dir, "logs"),
-    budgetUsd: 5,
-    once: true,
-    licensePath,
-    eventsPath,
-  });
-  assert.equal(locked.ok, false);
-  assert.equal(locked.locked, true);
-  assert.match(locked.message, /\$19 \/ ¥49/);
-
-  // Pro activated -> dry-run detects ERROR_LOOP and logs event
-  const { privateKey, pubSpkiB64 } = createEphemeralKeypair();
-  const { token } = signTestToken(privateKey);
-  activateLicense(token, { licensePath, pubSpkiBase64: pubSpkiB64 });
-
+  // 100% Free out-of-the-box without any license file!
   const watchRes = await runWatch({
     dir: path.join(dir, "logs"),
     budgetUsd: 5,
@@ -412,10 +396,10 @@ test("circuit breaker enforces Pro gating, dry-run logging, safe PID checks, and
     once: true,
     enforce: false,
     licensePath,
-    pubSpkiBase64: pubSpkiB64,
     eventsPath,
   });
   assert.equal(watchRes.ok, true);
+  assert.equal(watchRes.locked, false);
   assert.equal(watchRes.triggered, true);
   assert.equal(watchRes.event.reason, "ERROR_LOOP");
   assert.equal(watchRes.event.mode, "dry-run");

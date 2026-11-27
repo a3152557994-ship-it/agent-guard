@@ -54,13 +54,13 @@ Usage:
   agent-guard <command> [options]
 
 Commands:
-  scan                  Scan local Claude Code / Codex / Antigravity logs (Free)
-  top                   Show highest-spend sessions ranked by USD/CNY cost (Free)
-  demo                  Preview realistic multi-agent cost & runaway loop report (Free)
-  hud                   Launch local dark-mode web HUD on 127.0.0.1:17895 (Free read-only)
-  watch                 Monitor live sessions & break budget/ERROR_LOOP (Pro)
-  activate <OPC1_KEY>   Verify & save offline Ed25519 Pro license key
-  status                Show current license tier & local configuration status
+  scan                  Scan local Claude Code / Codex / Antigravity logs (100% Free)
+  top                   Show highest-spend sessions ranked by USD/CNY cost (100% Free)
+  demo                  Preview realistic multi-agent cost & runaway loop report (100% Free)
+  hud                   Launch local dark-mode web HUD on 127.0.0.1:17895 (100% Free)
+  watch                 Monitor live sessions & break budget/ERROR_LOOP (100% Free & Unlocked)
+  activate <OPC1_KEY>   Optional legacy offline Ed25519 license verifier
+  status                Show runtime edition & local configuration status
 
 Options:
   --dir <path>          Scan a custom directory of *.jsonl logs instead of default agent homes
@@ -85,7 +85,7 @@ function renderSummaryReport(summary, license, { limit = 15, title = "agent-guar
   const lines = [];
   lines.push(`=== ${title}${summary.isDemo ? " [DEMO DATA]" : ""} ===`);
   lines.push(
-    `Tier: ${license.active ? `PRO (${license.payload?.e || "activated"})` : "FREE AUDIT"} | Scanned Files: ${summary.scannedFiles} | Sessions: ${st.sessionCount}`,
+    `Tier: ${license.active ? `SUPPORTER (${license.payload?.e || "activated"})` : "100% FREE UNLIMITED"} | Scanned Files: ${summary.scannedFiles} | Sessions: ${st.sessionCount}`,
   );
   lines.push(
     `Total Spend: $${st.totalCostUsd.toFixed(4)} (¥${st.totalCostCny.toFixed(2)} CNY) | Est. Loop Waste: $${st.estimatedWasteUsd.toFixed(4)} (¥${st.estimatedWasteCny.toFixed(2)})`,
@@ -142,10 +142,8 @@ function renderSummaryReport(summary, license, { limit = 15, title = "agent-guar
     lines.push("No local session logs found. Try `agent-guard demo` or `agent-guard scan --dir <path>`.");
   }
 
-  if (!license.active) {
-    lines.push("");
-    lines.push("Tip: 免费看透视报告，Pro $19 / ¥49 买断自动拦截死循环省下百倍算力 -> `agent-guard activate <KEY>`");
-  }
+  lines.push("");
+  lines.push("Tip: `watch --budget <usd> --pid <pid> --enforce` is 100% free & unlocked! Enterprise custom setup: 3152557994@qq.com");
 
   return lines.join("\n");
 }
@@ -276,7 +274,7 @@ async function main() {
     process.on("SIGINT", onStopSignal);
     process.on("SIGTERM", onStopSignal);
 
-    if (!asJson && license.active) {
+    if (!asJson) {
       console.log(
         `🛡️  agent-guard watch active | budget=$${budgetUsd.toFixed(2)} | pid=${pid ?? "none"}${sessionId ? ` | session=${sessionId}` : ""} | mode=${enforce ? "ENFORCE (SIGSTOP)" : "DRY-RUN"}`,
       );

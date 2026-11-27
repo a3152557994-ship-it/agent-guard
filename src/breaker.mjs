@@ -18,10 +18,8 @@ import { getLicenseStatus, PRODUCT_SLUG, PUBLIC_SPKI_BASE64 } from "./license.mj
 import { scanSessions } from "./scanner.mjs";
 
 export const PRO_UPGRADE_MESSAGE = [
-  "🔒 Pro Feature Locked: `watch` automated budget & loop circuit breaker requires a Pro license ($19 / ¥49 one-time buyout).",
-  "   免费看透视报告，Pro $19 / ¥49 买断自动拦截死循环省下百倍算力。",
-  "   Get your offline OPC1. key: https://a3152557994-ship-it.github.io/agent-guard/#pro",
-  "   Then run: agent-guard activate <OPC1_KEY>",
+  "🎉 100% Free & Open-Source Edition: `watch` automated budget & loop circuit breaker is fully unlocked out of the box (no key required).",
+  "   Need enterprise agent guardrails or AWS Bedrock / Vertex 1v1 setup? Contact 数创引擎工作室: 3152557994@qq.com",
 ].join("\n");
 
 const CRITICAL_PROCESS_NAMES = new Set([
@@ -251,15 +249,6 @@ export async function runWatch(options = {}) {
   const minMtimeMs = Number(watchStartTime) - Math.max(0, Number(graceWindowMs) || 5000);
 
   const license = getLicenseStatus({ licensePath, expectedProduct, pubSpkiBase64 });
-  if (!license.active) {
-    return {
-      ok: false,
-      locked: true,
-      reason: license.reason,
-      message: PRO_UPGRADE_MESSAGE,
-      license,
-    };
-  }
 
   // Record pre-existing historical session baselines (files older than watchStartTime - 5000)
   // so even if a week-old session is later resumed, historical spend/errors do not false-trip.
