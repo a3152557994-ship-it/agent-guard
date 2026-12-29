@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>agent-guard — 100% 免费开源 AI 编程 Agent 算力透视与死循环自动熔断器</title>
-  <meta name="description" content="100% 免费开源、零外部依赖的 Claude Code / Codex CLI / Antigravity 本地算力账单透视与自动 SIGSTOP 死循环熔断器（免注册·免激活码·零上传）。" />
+  <title>agent-guard · AI 编程用量与重复报错检查</title>
+  <meta name="description" content="按本地会话记录检查重复报错和文件改写，估算任务用量。先看扫描结果，再决定是否启用暂停条件。" />
   <link rel="canonical" href="https://a3152557994-ship-it.github.io/agent-guard/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="agent-guard — 100% Free AI Coding Agent Cost X-Ray &amp; Loop Circuit Breaker" />
-  <meta property="og:description" content="100% free &amp; unlocked Node.js CLI &amp; Web HUD. Scans Claude Code, Codex CLI &amp; Antigravity logs, catches ERROR_LOOP &amp; FILE_THRASHING, and enforces SIGSTOP budget circuit breaking." />
+  <meta property="og:title" content="agent-guard · AI 编程用量与重复报错检查" />
+  <meta property="og:description" content="按本地会话记录检查重复报错和文件改写，估算任务用量。先看扫描结果，再决定是否启用暂停条件。" />
   <meta property="og:url" href="https://a3152557994-ship-it.github.io/agent-guard/" />
   <script type="application/ld+json">
   {
@@ -146,11 +146,18 @@
       .calc-wrap { grid-template-columns: 1fr; }
       .nav-links { display: none; }
     }
+    @media (max-width: 860px) {
+      nav { position: static; }
+      .nav-inner { min-height: 64px; height: auto; flex-wrap: wrap; gap: 10px; padding-block: 10px; }
+      .nav-actions { flex-wrap: wrap; }
+      .nav-inner .btn { white-space: nowrap; }
+      .slider-group input[type=range] { max-width: 100%; }
+    }
   </style>
 </head>
 <body>
 <div style="background:linear-gradient(90deg,#064e3b,#0f172a);border-bottom:1px solid #10b981;padding:8px 14px;text-align:center;font-size:13px;color:#f8fafc;">
-  🎉 <strong>全站 18 款效率与防封微工具 100% 免费开放：</strong>免注册·免激活码·纯本地隐私 👉 <a href="https://a3152557994-ship-it.github.io/opc-tools/" style="color:#6ee7b7;font-weight:700;text-decoration:underline;">前往 OPC 免费总站 →</a>
+  <strong>还想找别的工具？</strong> <a href="https://a3152557994-ship-it.github.io/opc-tools/" style="color:#6ee7b7;font-weight:700;text-decoration:underline;">浏览工具目录 →</a>
 </div>
   <nav>
     <div class="container nav-inner">
@@ -160,11 +167,11 @@
       </a>
       <div class="nav-links">
         <a href="#preview">实况预览</a>
-        <a href="#calculator">死循环损耗测算</a>
-        <a href="#backend-hub">定制与百宝箱</a>
+        <a href="#calculator">估算重复任务开销</a>
+        <a href="#backend-hub">下载与定制</a>
       </div>
       <div class="nav-actions">
-        <a href="#quickstart" class="btn btn-primary">¥0 免费克隆全开版</a>
+        <a href="#quickstart" class="btn btn-primary">免费安装</a>
         <a href="https://github.com/a3152557994-ship-it/agent-guard" target="_blank" rel="noopener" class="btn mono">GitHub ↗</a>
       </div>
     </div>
@@ -172,14 +179,14 @@
 
   <main id="top" class="container">
     <section class="hero">
-      <div class="eyebrow">100% 免费开源无锁版 · 0 外部依赖 · 支持 Claude Code + Codex CLI + Antigravity</div>
-      <h1>别再让 AI 编程 Agent 跑飞死循环，一夜烧光 $40 算力账单</h1>
+      <div class="eyebrow">支持 Claude Code、Codex CLI 和 Antigravity</div>
+      <h1>AI 编程任务一直在重复？先看用量记录</h1>
       <p class="hero-sub">
-        100% 本地透视 Claude Code、OpenAI Codex CLI 与 Antigravity 会话日志。2 秒揪出 ERROR_LOOP 连续报错与 FILE_THRASHING 高频改写，<strong>watch 自动 SIGSTOP 预算熔断守护已 100% 免费免码全开放！</strong>
+        先读本机的会话记录，查找重复报错和反复改写的文件。<strong>启用 watch 前，请先核对预算和暂停条件，它可能中断正在执行的任务。</strong>
       </p>
       <div class="hero-cta">
-        <a href="#quickstart" class="btn btn-primary">立即免费运行 scan + watch 守护</a>
-        <a href="#backend-hub" class="btn">🛠️ 企业/团队防跑飞定制与 Bedrock 代配</a>
+        <a href="#quickstart" class="btn btn-primary">查看 scan 和 watch 的用法</a>
+        <a href="#backend-hub" class="btn">咨询团队用量提醒</a>
       </div>
 
       <div id="quickstart" class="cmd-bar">
@@ -298,23 +305,23 @@ Anomalies Detected (3):
 
     <section id="backend-hub">
       <div class="sec-head">
-        <div class="sec-kicker">Zero Paywall · 3-Way Backend Value-Add</div>
-        <h2>🎉 全站 18 款效率与防封微工具 100% 免费开放（免注册·免激活码·纯本地隐私）</h2>
-        <p class="sec-desc">agent-guard 全部扫描与自动熔断能力永久免费开放。如需全套离线防封百宝箱、企业研发团队私有化部署或合规云额度指引，欢迎按需选用：</p>
+        <div class="sec-kicker">免费工具 · 定制另议</div>
+        <h2>下载与合作</h2>
+        <p class="sec-desc">扫描与用量提醒可免费使用。团队有不同的统计或提醒规则，可以单独讨论。</p>
       </div>
       <div class="cards-3">
         <div class="feat-card">
           <div>
-            <h3>📥 1. 离线百宝箱一键转存（网盘拉新通道）</h3>
-            <p>免费领取全站 18 款离线工具合集、Claude 2026 防封实战全书 PDF/EPUB、5 源零断流切换脚本与 6 套商业 Agent 技能包。</p>
+            <h3>1. 离线资源</h3>
+            <p>目录里有可直接下载的资源，也有需要邮件索取的合集。先看说明，再选适合自己设备的版本。</p>
           </div>
-          <a href="https://a3152557994-ship-it.github.io/opc-tools/#vault-pack" class="btn">免费领取全套离线百宝箱 →</a>
+          <a href="https://a3152557994-ship-it.github.io/opc-tools/#vault-pack" class="btn">查看下载方式 →</a>
         </div>
 
         <div class="feat-card">
           <div>
-            <h3>🏢 2. 企业/个人省心定制代办（数创引擎工作室）</h3>
-            <p>承接研发团队多席位 AI 算力风控网关定制、AWS Bedrock / Vertex 1v1 远程无损代搭、标书/合同审查定制、小程序与苹果原生 App 开发。<br/><span class="mono" style="color:#6ee7b7;font-size:12px;">邮箱：3152557994@qq.com ｜ 微信/QQ：3152557994</span></p>
+            <h3>2. 团队用量提醒 · 数创引擎工作室</h3>
+            <p>想知道哪个任务花费在增加？说说希望按项目、日期还是团队汇总，以及到什么程度需要提醒。请勿发送密钥或日志原件。<br/><span class="mono" style="color:#6ee7b7;font-size:12px;">邮箱：3152557994@qq.com ｜ 微信/QQ：3152557994</span></p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" id="copyMailBtn">复制邮箱 3152557994@qq.com</button>
@@ -324,11 +331,11 @@ Anomalies Detected (3):
 
         <div class="feat-card">
           <div>
-            <h3>☁️ 3. 严选开发者基础设施推荐 &amp; 开源赞赏</h3>
-            <p>合规 AWS Bedrock / Google Vertex AI 云赠金通道、纯净静态住宅原生 ISP 避坑指南，以及 GitHub Star 开源支持。</p>
+            <h3>3. 推荐资料与开源支持</h3>
+            <p>这里列有第三方资料和项目源码。部分推荐链接可能让工作室获得佣金，使用前请查看对方的条件。</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a href="https://a3152557994-ship-it.github.io/claude-guard/#guides" class="btn">☁️ 防封云与网络指引 →</a>
+            <a href="https://a3152557994-ship-it.github.io/claude-guard/#guides" class="btn">查看参考资料 →</a>
             <a href="https://github.com/a3152557994-ship-it/agent-guard" target="_blank" rel="noopener" class="btn mono">⭐ Star on GitHub</a>
           </div>
         </div>
